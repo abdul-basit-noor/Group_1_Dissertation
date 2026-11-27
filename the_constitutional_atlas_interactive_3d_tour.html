@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Constitutional Atlas — A 3D Tour of Fundamental Rights in Pakistan</title>
+  <meta name="description" content="Interactive 3D tour of the LL.B. research dissertation 'Constitutional Protection of Fundamental Rights in Pakistan' — Luqman College of Law, D.I. Khan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #060b14;
+      --bg-elev: rgba(11, 19, 34, 0.78);
+      --bg-card: rgba(16, 27, 48, 0.72);
+      --bg-card-hover: rgba(23, 39, 68, 0.88);
+      --text: #eef3fb;
+      --text-muted: #9eb0cb;
+      --text-dim: #6c7f9c;
+      --emerald: #19c37d;
+      --emerald-soft: rgba(25, 195, 125, 0.14);
+      --emerald-glow: rgba(25, 195, 125, 0.35);
+      --amber: #eab308;
+      --amber-soft: rgba(234, 179, 8, 0.14);
+      --crimson: #f43f5e;
+      --crimson-soft: rgba(244, 63, 94, 0.14);
+      --sky: #38bdf8;
+      --border: rgba(148, 173, 212, 0.16);
+      --border-strong: rgba(25, 195, 125, 0.42);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* 3D Canvas & Atmospheric Overlays */
+    #gl {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: auto;
+      touch-action: pan-y;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 72% 35%, rgba(25, 195, 125, 0.06), transparent 48%),
+        radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.05), transparent 52%),
+        linear-gradient(180deg, rgba(6, 11, 20, 0.65) 0%, rgba(6, 11, 20, 0.25) 50%, rgba(6, 11, 20, 0.78) 100%);
+    }
+
+    #progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.05);
+      pointer-events: none;
+    }
+
+    #progress i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--sky));
+      box-shadow: 0 0 12px var(--emerald-glow);
+      transition: width 0.12s linear;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px clamp(16px, 4vw, 40px);
+      background: rgba(6, 11, 20, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      font-size: 0.96rem;
+    }
+
+    .brand-mark {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, var(--emerald), #5ef2b3);
+      box-shadow: 0 0 14px var(--emerald-glow);
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 25, 45, 0.78);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+
+    .pill:hover, .pill:focus-visible {
+      border-color: var(--border-strong);
+      background: rgba(22, 36, 64, 0.92);
+      outline: none;
+    }
+
+    .pill[aria-pressed="true"] {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #9ff7cf;
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .pill[aria-pressed="true"] .dot {
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    /* Chapters Drawer */
+    #menu {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 9, 17, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+    }
+
+    #menu[hidden] {
+      display: none;
+    }
+
+    .menu-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .menu-head h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .menu-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .menu-close:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    #menuList {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+
+    #menuList a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    #menuList a:hover {
+      border-color: var(--border-strong);
+      background: var(--emerald-soft);
+      transform: translateX(3px);
+    }
+
+    #menuList span.idx {
+      font-size: 0.76rem;
+      color: var(--emerald);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Slide Rail */
+    #rail {
+      position: fixed;
+      right: clamp(10px, 2vw, 24px);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rail-dot {
+      position: relative;
+      width: 12px;
+      height: 12px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rail-dot::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(158, 176, 203, 0.35);
+      transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .rail-dot:hover::before,
+    .rail-dot.active::before {
+      background: var(--emerald);
+      transform: scale(1.45);
+      box-shadow: 0 0 10px var(--emerald-glow);
+    }
+
+    .rail-dot span {
+      position: absolute;
+      right: 22px;
+      white-space: nowrap;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(9, 16, 30, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.75rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(6px);
+      transition: opacity 0.18s, transform 0.18s;
+    }
+
+    .rail-dot:hover span,
+    .rail-dot:focus-visible span {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    @media (max-width: 768px) {
+      #rail {
+        display: none;
+      }
+    }
+
+    /* Main & Slides */
+    main {
+      position: relative;
+      z-index: 10;
+      padding-top: 64px;
+    }
+
+    .slide {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: clamp(48px, 7vh, 88px) clamp(16px, 5vw, 64px);
+      position: relative;
+    }
+
+    .slide.hero {
+      min-height: calc(100vh - 64px);
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 760px;
+      background: var(--bg-elev);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(22px, 4vw, 44px);
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
+
+    .panel.wide {
+      max-width: 1040px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chapter-no {
+      margin: 0 0 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--emerald);
+    }
+
+    .chip-label {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(25, 195, 125, 0.28);
+      color: #8af2c4;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      font-size: 0.84rem;
+      color: var(--amber);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 5vw, 3.65rem);
+      line-height: 1.1;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    h1 em, h2 em {
+      font-style: italic;
+      color: var(--emerald);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 3.4vw, 2.55rem);
+      line-height: 1.16;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    h3.sub {
+      margin-top: 24px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    h3.sub small {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+    }
+
+    p b, li b {
+      color: var(--text);
+    }
+
+    p.big {
+      font-size: clamp(1.02rem, 1.6vw, 1.18rem);
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    p.lede {
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+      max-width: 62ch;
+    }
+
+    p.note {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-left: 3px solid var(--emerald);
+      background: rgba(25, 195, 125, 0.06);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    p.note.small {
+      font-size: 0.84rem;
+      margin-top: 12px;
+    }
+
+    .g { color: var(--emerald); }
+    .r { color: var(--crimson); }
+    .a { color: var(--amber); }
+
+    /* Buttons & Stats */
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 22px 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
+    }
+
+    .btn.primary {
+      background: var(--emerald);
+      color: #04120b;
+      box-shadow: 0 8px 24px var(--emerald-glow);
+    }
+
+    .btn.primary:hover {
+      background: #24d68b;
+      transform: translateY(-1px);
+    }
+
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn.ghost:hover {
+      border-color: var(--border-strong);
+      background: rgba(25, 195, 125, 0.1);
+    }
+
+    .stats {
+      list-style: none;
+      margin: 22px 0 18px;
+      padding: 18px 0 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 14px;
+    }
+
+    .stats li {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stats b {
+      font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+      font-weight: 700;
+      color: var(--emerald);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .credit {
+      margin: 14px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .scroll-cue {
+      margin-top: 22px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .scroll-cue span {
+      width: 1px;
+      height: 28px;
+      background: linear-gradient(180deg, var(--emerald), transparent);
+      animation: pulseLine 2s infinite;
+    }
+
+    @keyframes pulseLine {
+      0%, 100% { opacity: 0.35; transform: scaleY(0.75); }
+      50% { opacity: 1; transform: scaleY(1); }
+    }
+
+    /* Blockquote */
+    blockquote.question, blockquote.final {
+      margin: 18px 0;
+      padding: 18px 22px;
+      border-radius: var(--radius-md);
+      background: rgba(10, 18, 34, 0.85);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      color: var(--text);
+    }
+
+    blockquote.question span {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    blockquote.final {
+      border-left-color: var(--emerald);
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      line-height: 1.55;
+    }
+
+    blockquote.final cite {
+      display: block;
+      margin-top: 10px;
+      font-family: var(--font-sans);
+      font-style: normal;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Grids & Cards */
+    .grid {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .grid.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid.three { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid.four { grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); }
+
+    .card {
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .card p:last-child, ul.tight li:last-child {
+      margin-bottom: 0;
+    }
+
+    ul.tight {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    ul.tight li {
+      margin-bottom: 6px;
+    }
+
+    .pillars-list {
+      list-style: none;
+      margin: 14px 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pillars-list li {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Flip Cards (Ch. 1) */
+    .flips {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .flip-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+      transition: all 0.22s;
+      min-height: 136px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flip-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .flip-card.flipped {
+      border-color: var(--emerald);
+      background: rgba(25, 195, 125, 0.1);
+    }
+
+    .flip-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .flip-body {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .flip-card.flipped .flip-body {
+      color: var(--text);
+    }
+
+    .flip-hint {
+      margin-top: 10px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    /* Terms */
+    .terms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .term-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .term-pill:hover, .term-pill.active {
+      border-color: var(--emerald);
+      color: var(--text);
+      background: var(--emerald-soft);
+    }
+
+    /* Tabs, Clusters, Chips, InfoCard */
+    .tabs, .clusters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--emerald);
+      color: #04120b;
+      border-color: var(--emerald);
+      font-weight: 600;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip.active {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #9ff7cf;
+      font-weight: 600;
+    }
+
+    .infocard {
+      margin: 14px 0;
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 17, 32, 0.9);
+      border: 1px solid rgba(25, 195, 125, 0.3);
+    }
+
+    .infocard h4 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: var(--emerald);
+    }
+
+    .infocard p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    /* Switch 175E */
+    .switch {
+      display: inline-flex;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: rgba(9, 16, 30, 0.9);
+    }
+
+    .switch button {
+      padding: 9px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .switch button.on {
+      background: var(--emerald);
+      color: #04120b;
+      font-weight: 600;
+    }
+
+    /* Timeline & Case Card (Ch. 4) */
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .case {
+      padding: 18px 22px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 17, 32, 0.92);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+
+    .case-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .case-head h4 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+
+    .case-yr {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--amber);
+      background: var(--amber-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .dtable {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .drow {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .drow b {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+
+    .drow span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Treaties & Gap6 (Ch. 5) */
+    .treaties {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .treaty-card {
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .treaty-card .code {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--sky);
+    }
+
+    .treaty-card .name {
+      font-size: 0.86rem;
+      color: var(--text);
+      font-weight: 500;
+      margin: 3px 0;
+    }
+
+    .treaty-card .yr {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .step {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .step b {
+      display: block;
+      color: var(--emerald);
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+
+    .step span {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .gap6 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .gap-item {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid rgba(244, 63, 94, 0.24);
+    }
+
+    .gap-item b {
+      display: block;
+      font-size: 0.88rem;
+      color: #fda4af;
+      margin-bottom: 4px;
+    }
+
+    .gap-item span {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    /* Enforced Disappearances Bar Chart (Ch. 6) */
+    .meter {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 17, 32, 0.88);
+      border: 1px solid var(--border);
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: minmax(110px, 165px) 1fr auto;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    .bar label {
+      color: var(--text-muted);
+    }
+
+    .track {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .track i {
+      display: block;
+      height: 100%;
+      width: var(--w);
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--amber));
+      transition: width 0.8s ease;
+    }
+
+    .bar:nth-child(2) .track i {
+      background: linear-gradient(90deg, #38bdf8, var(--emerald));
+    }
+
+    .bar:nth-child(3) .track i {
+      background: linear-gradient(90deg, var(--crimson), var(--amber));
+    }
+
+    .bar b {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Accordion (Ch. 7 Findings) */
+    .accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .acc-item {
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .acc-btn {
+      width: 100%;
+      padding: 13px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .acc-btn:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .acc-panel {
+      padding: 0 16px 14px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    .acc-item.open .acc-panel {
+      display: block;
+    }
+
+    /* Recommendations List (Ch. 7 Recs) */
+    ol.recs {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+    }
+
+    ol.recs li {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    ol.recs li b.num {
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal, .scroll-cue span, .track i {
+        transition: none !important;
+        animation: none !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl" aria-label="Interactive 3D constitutional geometry scene"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="progress" aria-hidden="true"><i></i></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Back to start">
+      <span class="brand-mark"></span>
+      <span class="brand-text">Constitutional Atlas</span>
+    </a>
+    <div class="top-actions">
+      <button id="tourBtn" class="pill" type="button" aria-pressed="false">
+        <span class="dot"></span>
+        <span id="tourLabel">Auto-tour</span>
+      </button>
+      <button id="menuBtn" class="pill" type="button" aria-expanded="false" aria-controls="menu">
+        Chapters
+      </button>
+    </div>
+  </header>
+
+  <nav id="menu" aria-label="Chapters" hidden>
+    <div class="menu-panel">
+      <div class="menu-head">
+        <h2>Dissertation Tour Chapters</h2>
+        <button class="menu-close" id="menuClose" type="button" aria-label="Close menu">✕</button>
+      </div>
+      <ol id="menuList"></ol>
+    </div>
+  </nav>
+
+  <nav id="rail" aria-label="Slide navigation"></nav>
+
+  <main id="top">
+    <!-- 00 HERO -->
+    <section class="slide hero" data-scene="hero" data-title="Start">
+      <div class="panel reveal">
+        <p class="eyebrow">LL.B. Research Dissertation · Luqman College of Law, D.I. Khan</p>
+        <h1>Constitutional Protection of <em>Fundamental Rights</em> in Pakistan</h1>
+        <p class="lede">A critical evaluation of judicial enforcement, institutional effectiveness and emerging constitutional developments — told as a 3D journey through seven chapters.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#s1">Begin the tour</a>
+          <button class="btn ghost" id="tourBtn2" type="button">Play auto-tour</button>
+        </div>
+        <ul class="stats" id="heroStats">
+          <li><b data-count="7">0</b><span>chapters</span></li>
+          <li><b data-count="7">0</b><span>landmark cases</span></li>
+          <li><b data-count="7">0</b><span>core treaties</span></li>
+          <li><b data-count="21">0</b><span>recommendations</span></li>
+          <li><b data-count="2">0</b><span>amendments examined</span></li>
+        </ul>
+        <p class="credit">Group 1 · Hameedullah Khan, Muhammad Shafiq Adil, Mohammad Imran Hussain, Abdul Basit Noor, Muhammad Amir Shah<br>Supervisor: Sir Rashid Naseeb · Session 2021–2026</p>
+      </div>
+      <div class="scroll-cue" aria-hidden="true"><span></span>scroll</div>
+    </section>
+
+    <!-- 01 THE QUESTION -->
+    <section class="slide" data-scene="gap" id="s1" data-title="The Question">
+      <div class="panel reveal">
+        <p class="chip-label">Abstract · the core problem</p>
+        <h2>Rights on paper are not rights in practice.</h2>
+        <p>Pakistan’s Constitution recognises a broad catalogue of rights. Yet the existence of a guarantee does not, by itself, show that a person can reach a remedy, obtain timely relief or secure compliance with a court’s order.</p>
+        <blockquote class="question">
+          <span>The principal research question</span>
+          To what extent does Pakistan’s constitutional framework provide effective protection of fundamental rights, and how effectively are those rights enforced through judicial and institutional mechanisms in light of contemporary constitutional developments?
+        </blockquote>
+        <p class="note">Look at the scene: the upper plane is the <b class="g">constitutional guarantee</b>, the lower plane is <b class="r">lived practice</b>. The pillars between them are what the dissertation studies — the things that carry a right from text to reality.</p>
+        <ul class="pillars-list">
+          <li>Accessible remedies</li>
+          <li>Judicial independence</li>
+          <li>Institutional capacity</li>
+          <li>Administrative accountability</li>
+          <li>Compliance with orders</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 CH1 -->
+    <section class="slide" data-scene="gap" id="s2" data-title="Ch. 1 · Framework">
+      <div class="panel wide reveal">
+        <p class="chapter-no">01</p>
+        <p class="chip-label">Chapter One · Introduction &amp; research framework</p>
+        <h2>The thesis: protection is a <em>system</em>, not a list.</h2>
+        <p>The dissertation argues that effectiveness cannot be judged by counting rights. It must be judged through the relationship between substantive guarantees, judicial remedies, institutional independence, administrative accountability and practical accessibility.</p>
+        <div class="grid two">
+          <div class="card">
+            <h3>Doctrinal &amp; analytical method</h3>
+            <p>Qualitative legal research on constitutional text, legislation, judgments and international instruments — supplemented by institutional and comparative analysis. Binding treaties are distinguished from declarations and recommendations.</p>
+          </div>
+          <div class="card">
+            <h3>Four analytical lenses</h3>
+            <p>Civil &amp; personal liberties · Political &amp; participatory freedoms · Religious &amp; cultural protections · Equality &amp; social protection. These are organising tools, not the Constitution’s own classification.</p>
+          </div>
+        </div>
+        <h3 class="sub">Five subsidiary questions <small>(tap a card to inspect)</small></h3>
+        <div class="flips" id="rqFlips"></div>
+        <h3 class="sub">Key terms <small>(tap a term to view definition)</small></h3>
+        <div class="terms" id="terms"></div>
+        <div class="infocard" id="termInfo" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 03 CH2 -->
+    <section class="slide" data-scene="pillars" id="s3" data-title="Ch. 2 · Articles 8–28">
+      <div class="panel wide reveal">
+        <p class="chapter-no">02</p>
+        <p class="chip-label">Chapter Two · Constitutional framework &amp; scope</p>
+        <h2>Twenty-four pillars around one core.</h2>
+        <p><b>Article 8</b> sits at the centre: laws inconsistent with fundamental rights are void to the extent of the inconsistency, subject to the Constitution’s own qualifications. Around it stand Articles 9–28, grouped as in §2.4. <b>Tap a cluster or chip below.</b></p>
+        <div class="clusters" id="clusters" role="tablist" aria-label="Rights clusters"></div>
+        <div class="chips" id="artChips" role="list"></div>
+        <div class="infocard" id="artInfo" aria-live="polite"></div>
+        <div class="grid three">
+          <div class="card">
+            <h3>Rights ≠ Principles of Policy</h3>
+            <p>Articles 29–40 are constitutionally important, but <b>Article 30</b> bars courts from questioning an action merely because it conflicts with the Principles of Policy. So a claim must be grounded in an enforceable right.</p>
+          </div>
+          <div class="card">
+            <h3>Three tests for restrictions</h3>
+            <p><b>Legal authority</b> – a valid basis in law. <b>Constitutional purpose</b> – within the grounds the Article allows. <b>Reasonableness</b> – judged in context, not by bare reference to “public interest”.</p>
+          </div>
+          <div class="card">
+            <h3>Two amendments reshape it</h3>
+            <p><b>26th (in force 21 Oct 2024)</b> inserted Article 9A. <b>27th (gazetted 13 Nov 2025)</b> created the Federal Constitutional Court and restructured jurisdiction.</p>
+          </div>
+        </div>
+        <p class="note">Verdict of the chapter: a written catalogue, a supremacy clause and judicial remedies are real strengths — but a right can stay out of reach where people lack lawyers, money, information or physical access to courts.</p>
+      </div>
+    </section>
+
+    <!-- 04 CH3 -->
+    <section class="slide" data-scene="courts" id="s4" data-title="Ch. 3 · Remedies">
+      <div class="panel wide reveal">
+        <p class="chapter-no">03</p>
+        <p class="chip-label">Chapter Three · Judicial enforcement &amp; constitutional remedies</p>
+        <h2>Three tiers, two doors, many writs.</h2>
+        <p>After the 27th Amendment, constitutional jurisdiction runs through a restructured court system. <b>Select a tier</b> to inspect its constitutional role.</p>
+        <div class="tabs" id="courtTabs" role="tablist" aria-label="Court tiers"></div>
+        <div class="infocard" id="courtInfo" aria-live="polite"></div>
+
+        <h3 class="sub">Article 175E(3) vs 175E(5) <small>(toggle)</small></h3>
+        <div class="switch" id="sw175">
+          <button type="button" class="on" data-k="3">175E(3) · Rights door</button>
+          <button type="button" data-k="5">175E(5) · Interpretation door</button>
+        </div>
+        <div class="infocard" id="swInfo" aria-live="polite"></div>
+
+        <h3 class="sub">The High Court toolkit · Article 199</h3>
+        <div class="grid four" id="writs"></div>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Four kinds of judicial review</h3>
+            <p><b>Constitutional</b> (is a law inconsistent with rights?) · <b>Administrative</b> (did the authority act within its powers?) · <b>Procedural</b> (were fair procedures followed?) · <b>Jurisdictional</b> (did the body stay within its jurisdiction?).</p>
+          </div>
+          <div class="card">
+            <h3>Where enforcement stalls</h3>
+            <p>Adequate alternative remedy · separation of powers · delay &amp; procedural barriers · non-compliance with orders · institutional independence and restructuring.</p>
+          </div>
+        </div>
+        <p class="note">Verdict: remedies are <b>indispensable but not self-executing</b>. Jurisdiction and effective relief are related, yet separate. It would be premature to say the new structure has strengthened — or weakened — rights protection before its jurisprudence is examined.</p>
+      </div>
+    </section>
+
+    <!-- 05 CH4 -->
+    <section class="slide" data-scene="helix" id="s5" data-title="Ch. 4 · Case law">
+      <div class="panel wide reveal">
+        <p class="chapter-no">04</p>
+        <p class="chip-label">Chapter Four · Judicial precedents &amp; constitutional doctrine</p>
+        <h2>Fifty years of doctrine, spiralling upward.</h2>
+        <p>Seven landmark decisions (plus the two amendments that now frame them) trace Pakistan’s journey from formal legality to substantive rights. <b>Pick a node</b> — the 3D helix rotates to highlight it.</p>
+        <div class="timeline" id="timeline" role="tablist" aria-label="Cases"></div>
+        <article class="case" id="caseCard" aria-live="polite"></article>
+        <h3 class="sub">Doctrine → what it demands of institutions</h3>
+        <div class="dtable" id="dtable"></div>
+        <p class="note">Verdict: progressive doctrine does not guarantee uniform implementation. Earlier judgments must be read against the <b>current</b> constitutional text.</p>
+      </div>
+    </section>
+
+    <!-- 06 CH5 -->
+    <section class="slide" data-scene="network" id="s6" data-title="Ch. 5 · Institutions & treaties">
+      <div class="panel wide reveal">
+        <p class="chapter-no">05</p>
+        <p class="chip-label">Chapter Five · Human-rights institutions, treaties &amp; the enforcement gap</p>
+        <h2>Beyond the courtroom: institutions and obligations.</h2>
+        <p>Courts are not the only guardians. The scene orbits statutory commissions and treaty commitments around the <b class="r">domestic enforcement gap</b> they are meant to close.</p>
+        <div class="grid three" id="insts"></div>
+        <h3 class="sub">Treaty clock <small>(key treaties &amp; instruments examined in the dissertation)</small></h3>
+        <div class="treaties" id="treaties"></div>
+        <h3 class="sub">Obligation ≠ operation ≠ implementation</h3>
+        <div class="steps">
+          <div class="step"><b>1 · International obligation</b><span>Pakistan incurs duties under treaties it ratifies or accedes to, subject to reservations and treaty terms.</span></div>
+          <div class="step"><b>2 · Domestic legal operation</b><span>Direct applicability or domestic enforceability depends on constitutional structure, enabling statutes and judicial reception.</span></div>
+          <div class="step"><b>3 · Institutional implementation</b><span>Requires budgets, trained officials, inter-agency coordination, periodic reporting and enforceable accountability.</span></div>
+        </div>
+        <h3 class="sub">Six causes of the enforcement gap</h3>
+        <div class="gap6" id="gap6"></div>
+      </div>
+    </section>
+
+    <!-- 07 CH6 -->
+    <section class="slide" data-scene="hex" id="s7" data-title="Ch. 6 · Challenges">
+      <div class="panel wide reveal">
+        <p class="chapter-no">06</p>
+        <p class="chip-label">Chapter Six · Contemporary challenges &amp; prospects for reform</p>
+        <h2>Six pressure points, one rule of law.</h2>
+        <p>The challenges are interconnected — each touches liberty, dignity, equality and accountability. <b>Select a node</b> to examine it.</p>
+        <div class="tabs" id="hexTabs" role="tablist" aria-label="Challenges"></div>
+        <div class="infocard" id="hexInfo" aria-live="polite"></div>
+        <div class="meter" id="meter" aria-label="Enforced-disappearance case figures">
+          <h3 class="sub">Reading official numbers carefully <small>(Commission of Inquiry on Enforced Disappearances, Mar 2011 – Sep 2025, as reported by government)</small></h3>
+          <div class="bars">
+            <div class="bar"><label>Received</label><div class="track"><i style="--w:100%"></i></div><b>10,636</b></div>
+            <div class="bar"><label>“Disposed”</label><div class="track"><i style="--w:84.48%"></i></div><b>8,986</b></div>
+            <div class="bar"><label>Under investigation</label><div class="track"><i style="--w:15.52%"></i></div><b>1,650</b></div>
+          </div>
+          <p class="note small">Government cites an 84.48% disposal rate — but administrative disposal is not proof of tracing, prosecution or remedy. HRCP independently recorded 273 new cases in 2025. Different sources use different methods and should not be merged into one dataset.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 FINDINGS -->
+    <section class="slide" data-scene="recs-all" id="s8" data-title="Ch. 7 · Findings">
+      <div class="panel wide reveal">
+        <p class="chapter-no">07</p>
+        <p class="chip-label">Chapter Seven · Findings</p>
+        <h2>The answer is <em>qualified</em> — and precise.</h2>
+        <p class="big">Pakistan’s constitutional framework is <b>legally substantial</b>, but its practical effectiveness is <b>conditional rather than automatic</b> — it depends on accessible remedies, judicial independence, institutional capacity, administrative accountability and compliance.</p>
+        <div class="accordion" id="findings"></div>
+        <h3 class="sub">Answers to the research questions</h3>
+        <div class="grid two" id="answers"></div>
+      </div>
+    </section>
+
+    <!-- 09 RECS -->
+    <section class="slide" data-scene="recs" id="s9" data-title="Recommendations">
+      <div class="panel wide reveal">
+        <p class="chip-label">Chapter Seven · Recommendations</p>
+        <h2>Twenty-one steps from text to reality.</h2>
+        <p>Each item is one recommendation. <b>Choose a group</b> to filter; every reform must stay within constitutional limits, the separation of powers, fair procedure and judicial independence.</p>
+        <div class="tabs" id="recTabs" role="tablist" aria-label="Recommendation groups"></div>
+        <ol class="recs" id="recList"></ol>
+      </div>
+    </section>
+
+    <!-- 10 CLOSE -->
+    <section class="slide close" data-scene="close" id="s10" data-title="Conclusion">
+      <div class="panel wide reveal">
+        <p class="chip-label">Limits · further research · final word</p>
+        <h2>What this study does — and does not — claim.</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>Honest limits</h3>
+            <ul class="tight">
+              <li>Doctrinal, not an empirical count of violations.</li>
+              <li>Too little comprehensive performance data to rate the NCHR or every commission.</li>
+              <li>Cases chosen for doctrinal significance, not exhaustively.</li>
+              <li>Long-term effects of the 2024 and 2025 amendments still unfolding.</li>
+              <li>Treaty status should be re-checked against UN depositary records.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Seven paths for future research</h3>
+            <ul class="tight">
+              <li>Empirical study of constitutional litigation outcomes</li>
+              <li>NCHR budgets, staffing and follow-up</li>
+              <li>Post-amendment jurisprudence of the FCC</li>
+              <li>Treaty implementation in domestic law</li>
+              <li>Digital rights and constitutional limits</li>
+              <li>Environmental constitutionalism after Article 9A</li>
+              <li>Enforced disappearances and accountability</li>
+            </ul>
+          </div>
+        </div>
+        <blockquote class="final">
+          Constitutional protection cannot be measured solely by the number of rights recognised. It is measured by whether accessible, independent and accountable institutions can turn guarantees into remedies people can actually use.
+          <cite>— closing conclusion of the dissertation, paraphrased</cite>
+        </blockquote>
+        <div class="cta-row">
+          <a class="btn primary" href="#top">Replay the tour</a>
+        </div>
+        <p class="credit">This site is an educational summary of the dissertation prepared by Group 1, Luqman College of Law, D.I. Khan. It is not legal advice. Refer to the full dissertation for citations and footnotes.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Dissertation Data
+      const RQ_FLIPS = [
+        {
+          tag: "Sub-Q 1 · Scope & Limits",
+          front: "How do Articles 8–28 define rights and permissible restrictions?",
+          back: "Article 8 invalidates inconsistent laws subject to constitutional exceptions, while specific articles balance rights with reasonable restrictions, legal authority, and constitutional purpose."
+        },
+        {
+          tag: "Sub-Q 2 · Judicial Remedies",
+          front: "How do constitutional courts and writs operate in practice?",
+          back: "Remedies under constitutional provisions and Article 199 provide vital review tools, yet face bottlenecks of delay, alternative remedy doctrine, compliance gaps, and post-27th Amendment restructuring."
+        },
+        {
+          tag: "Sub-Q 3 · Doctrinal Evolution",
+          front: "How has precedent expanded or constrained rights?",
+          back: "Landmark cases expanded due process, equality, dignity, and socio-economic dimensions of life, though doctrinal articulation must be read against current text and enforcement realities."
+        },
+        {
+          tag: "Sub-Q 4 · Institutions & Treaties",
+          front: "What role do commissions and treaties play beyond courts?",
+          back: "Statutory bodies and international treaties supplement adjudication, but effectiveness depends on independence, resources, domestic legal operation, and executive follow-through."
+        },
+        {
+          tag: "Sub-Q 5 · Contemporary Reform",
+          front: "What do recent amendments and challenges mean for reform?",
+          back: "Article 9A (clean and healthy environment) and the 27th Amendment's Federal Constitutional Court reshape institutional pathways, requiring principled, rights-protective implementation."
+        }
+      ];
+
+      const TERMS = [
+        { term: "Fundamental Rights", def: "Justiciable constitutional guarantees in Part II, Chapter 1 (Articles 8–28) binding on the State and prevailing over inconsistent laws under Article 8." },
+        { term: "Article 8 Supremacy", def: "Any law—or custom or usage having the force of law—inconsistent with Fundamental Rights is void to the extent of inconsistency, subject to constitutional exceptions." },
+        { term: "Principles of Policy", def: "Guiding principles in Articles 29–40 setting State aspirations; under Article 30, validity of an act is not called in question merely for non-compliance with them." },
+        { term: "Judicial Review", def: "Constitutional and administrative scrutiny by superior courts over legislation, executive action, procedural fairness, and jurisdictional limits." },
+        { term: "26th & 27th Amendments", def: "The 26th Amendment (in force 21 Oct 2024) added Article 9A; the 27th Amendment (gazetted 13 Nov 2025) established the Federal Constitutional Court and altered appellate/constitutional jurisdiction." },
+        { term: "Enforcement Gap", def: "The divide between formal legal recognition or treaty commitment on paper and actual accessibility, administrative compliance, and tangible relief on the ground." }
+      ];
+
+      const CLUSTERS = [
+        { id: "all", label: "All (Arts. 8–28)" },
+        { id: "core", label: "Supremacy & Liberty (8–14)" },
+        { id: "freedoms", label: "Freedoms & Due Process (15–19A)" },
+        { id: "faith-eq", label: "Faith, Property & Equality (20–28)" }
+      ];
+
+      const ARTICLES = [
+        { art: "Art. 8", cluster: "core", title: "Laws inconsistent with or in derogation of Fundamental Rights to be void", summary: "Establishes constitutional supremacy over conflicting laws, subject to specified exclusions (such as tribal areas, armed forces discipline, or scheduled laws)." },
+        { art: "Art. 9", cluster: "core", title: "Security of person", summary: "No person shall be deprived of life or liberty save in accordance with law; interpreted broadly to encompass livelihood, dignity, and quality of life." },
+        { art: "Art. 9A", cluster: "core", title: "Clean and healthy environment", summary: "Inserted by the 26th Amendment (effective 21 Oct 2024), elevating environmental protection explicitly to a standalone fundamental right." },
+        { art: "Art. 10", cluster: "core", title: "Safeguards as to arrest and detention", summary: "Guarantees prompt notice of grounds of arrest, right to consult counsel of choice, production before a magistrate within 24 hours, and preventive detention safeguards." },
+        { art: "Art. 10A", cluster: "core", title: "Right to fair trial", summary: "Ensures due process and a fair trial in the determination of civil rights and obligations or in any criminal charge against a person." },
+        { art: "Art. 11", cluster: "core", title: "Slavery, forced labour, etc. prohibited", summary: "Prohibits slavery, trafficking, and forced labour, with specific rules regarding compulsory service and child labour." },
+        { art: "Art. 12", cluster: "core", title: "Protection against retrospective punishment", summary: "Bars retroactive criminal laws and punishment greater than that applicable at the time the offence was committed." },
+        { art: "Art. 13", cluster: "core", title: "Protection against double punishment and self-incrimination", summary: "Protects against being prosecuted or punished more than once for the same offence and against compelled self-incrimination." },
+        { art: "Art. 14", cluster: "core", title: "Inviolability of dignity of man, etc.", summary: "Makes human dignity and, subject to law, privacy of the home inviolable; prohibits torture for extracting evidence." },
+        { art: "Art. 15", cluster: "freedoms", title: "Freedom of movement, etc.", summary: "Protects the right of every citizen to remain in and move freely throughout Pakistan, subject to reasonable restrictions in the public interest." },
+        { art: "Art. 16", cluster: "freedoms", title: "Freedom of assembly", summary: "Guarantees peaceful assembly without arms, subject to reasonable restrictions imposed by law in the interest of public order." },
+        { art: "Art. 17", cluster: "freedoms", title: "Freedom of association", summary: "Protects freedom of association and union formation, subject to reasonable restrictions in the interest of sovereignty, integrity, or public order/morality." },
+        { art: "Art. 18", cluster: "freedoms", title: "Freedom of trade, business or profession", summary: "Secures lawful trade, business, or profession subject to licensing, qualifications, and State-regulated monopolies/trades." },
+        { art: "Art. 19", cluster: "freedoms", title: "Freedom of speech, etc.", summary: "Protects freedom of speech and expression and press freedom, subject to reasonable restrictions for Islam, defence, public order, decency, contempt of court, or defamation." },
+        { art: "Art. 19A", cluster: "freedoms", title: "Right to information", summary: "Entitles every citizen to access information in all matters of public importance, subject to regulation and reasonable restrictions provided by law." },
+        { art: "Art. 20", cluster: "faith-eq", title: "Freedom to profess religion and manage religious institutions", summary: "Guarantees every citizen and religious denomination the right to profess, practise, and propagate religion and manage religious institutions." },
+        { art: "Art. 21", cluster: "faith-eq", title: "Safeguard against taxation for purposes of any particular religion", summary: "No person shall be compelled to pay special taxes whose proceeds are spent on a religion other than their own." },
+        { art: "Art. 22", cluster: "faith-eq", title: "Safeguards as to educational institutions in respect of religion", summary: "Protects students from compelled religious instruction or ceremonies of another faith and safeguards religious/minority educational rights." },
+        { art: "Art. 23", cluster: "faith-eq", title: "Provision as to property", summary: "Every citizen has the right to acquire, hold, and dispose of property in any part of Pakistan, subject to the Constitution and reasonable public-interest restrictions." },
+        { art: "Art. 24", cluster: "faith-eq", title: "Protection of property rights", summary: "No person shall be compulsorily deprived of property save in accordance with law and for a public purpose with compensation (with specified exceptions)." },
+        { art: "Art. 25", cluster: "faith-eq", title: "Equality of citizens", summary: "All citizens are equal before law and entitled to equal protection of law; no discrimination on sex alone, while allowing special protective measures for women and children." },
+        { art: "Art. 25A", cluster: "faith-eq", title: "Right to education", summary: "Obligates the State to provide free and compulsory education to all children aged five to sixteen years in such manner as may be determined by law." },
+        { art: "Art. 26", cluster: "faith-eq", title: "Non-discrimination in respect of access to public places", summary: "Bars discrimination against any citizen regarding access to places of public entertainment or resort not dedicated to religious purposes, while permitting special provisions for women/children." },
+        { art: "Art. 27", cluster: "faith-eq", title: "Safeguard against discrimination in services", summary: "Prohibits discrimination solely on race, religion, caste, sex, residence, or place of birth in State service appointments, subject to specified quotas and transition periods." },
+        { art: "Art. 28", cluster: "faith-eq", title: "Preservation of language, script and culture", summary: "Protects any section of citizens having a distinct language, script, or culture to preserve and promote it and establish institutions for that purpose." }
+      ];
+
+      const COURT_TIERS = [
+        {
+          id: "fcc",
+          label: "Federal Constitutional Court",
+          title: "Federal Constitutional Court (27th Amendment · Nov 2025)",
+          body: "Established by the 27th Constitutional Amendment to adjudicate core constitutional questions, fundamental rights enforcement, and inter-governmental/constitutional disputes within its designated jurisdiction."
+        },
+        {
+          id: "sc",
+          label: "Supreme Court",
+          title: "Supreme Court of Pakistan",
+          body: "Apex judicial institution operating within the post-27th Amendment appellate and constitutional architecture, exercising appellate oversight and constitutional functions assigned under the revised text."
+        },
+        {
+          id: "hc",
+          label: "High Courts",
+          title: "Provincial High Courts (Article 199)",
+          body: "Primary constitutional writ courts across provinces, serving as the frontline judicial forum where citizens seek enforcement of fundamental rights and review of public authorities."
+        }
+      ];
+
+      const SW_175 = {
+        "3": {
+          title: "Article 175E(3) · Fundamental Rights Pathway",
+          body: "Addresses jurisdiction and proceedings relating to the enforcement of Fundamental Rights, shaping how rights petitions enter and move through the constitutional bench/court structure."
+        },
+        "5": {
+          title: "Article 175E(5) · Constitutional Interpretation Pathway",
+          body: "Addresses questions involving the interpretation of the Constitution, distinguishing interpretive authority and referral/adjudicative mechanics from routine or purely statutory matters."
+        }
+      };
+
+      const WRITS = [
+        { name: "Habeas Corpus", desc: "Requires bringing a detained person before the court to test the legality of custody and counter unlawful or secret detention." },
+        { name: "Mandamus", desc: "Commands a public body or official to perform a mandatory legal or constitutional duty that it has unlawfully omitted." },
+        { name: "Prohibition & Certiorari", desc: "Prevents a tribunal/authority from acting without or in excess of jurisdiction, and quashes ultra vires or unlawful orders." },
+        { name: "Quo Warranto", desc: "Challenges the lawful authority by which a person claims or holds a public office established by law or the Constitution." }
+      ];
+
+      const CASES = [
+        {
+          yr: "1973",
+          name: "Asma Jilani / Pre-1973 Constitutional Trajectory",
+          doctrine: "Judicial Legitimacy & Rule of Law",
+          holding: "Marked a pivotal turn toward questioning raw executive/martial authority and anchoring judicial review in constitutional legality rather than uncritical validation of extra-constitutional power.",
+          significance: "Set foundational debate over court independence and constitutional limits on state power."
+        },
+        {
+          yr: "1990",
+          name: "Benazir Bhutto v. Federation of Pakistan (1988)",
+          doctrine: "Fundamental Rights & Political Participation",
+          holding: "Recognised the expansive reach of fundamental rights in political life, party formation, and electoral participation against restrictive statutory barriers.",
+          significance: "Anchored Article 17 and democratic rights within substantive constitutionalism."
+        },
+        {
+          yr: "1994",
+          name: "Shehla Zia v. WAPDA (PLD 1994 SC 693)",
+          doctrine: "Right to Life Includes Healthy Environment",
+          holding: "Held that 'life' under Article 9 is not limited to mere animal existence and encompasses a clean, healthy environment free from hazards such as high-voltage grid lines.",
+          significance: "Pioneered environmental jurisprudence later codified directly via Article 9A (26th Amendment)."
+        },
+        {
+          yr: "1996",
+          name: "Al-Jehad Trust v. Federation of Pakistan (Judges Case)",
+          doctrine: "Independence of the Judiciary",
+          holding: "Emphasised meaningful consultation and institutional safeguards in judicial appointments so superior courts remain independent arbiters of constitutional rights.",
+          significance: "Shaped decades of constitutional discourse on appointment mechanisms and judicial autonomy."
+        },
+        {
+          yr: "2010s",
+          name: "Due Process & Enforced Disappearances Jurisprudence",
+          doctrine: "Liberty, Fair Trial & Accountability",
+          holding: "Reinforced Articles 9, 10, and 10A against arbitrary arrest, unacknowledged detention, and executive non-cooperation, while exposing limits on coercive enforcement.",
+          significance: "Demonstrated both the moral authority of constitutional remedies and persistent compliance hurdles."
+        },
+        {
+          yr: "2024",
+          name: "26th Constitutional Amendment (21 Oct 2024)",
+          doctrine: "Article 9A & Judicial Governance Shifts",
+          holding: "Inserted Article 9A guaranteeing a clean and healthy environment and revised judicial appointment/constitutional bench rules.",
+          significance: "Directly altered constitutional text and institutional structures governing rights review."
+        },
+        {
+          yr: "2025",
+          name: "27th Constitutional Amendment (13 Nov 2025)",
+          doctrine: "Federal Constitutional Court & Realigned Jurisdiction",
+          holding: "Created the Federal Constitutional Court and redistributed constitutional jurisdiction across superior courts.",
+          significance: "Requires reading earlier precedents alongside the current amended text and new jurisdictional map."
+        }
+      ];
+
+      const DOCTRINE_ROWS = [
+        { doc: "Broad 'Life' & Dignity (Arts. 9, 14)", dem: "Requires executive agencies to protect health, livelihood, fair procedure, and humane custody—not merely avoid immediate death." },
+        { doc: "Fair Trial & Due Process (Art. 10A)", dem: "Demands impartial forums, notice, counsel, reasoned orders, and timely adjudication across civil and criminal proceedings." },
+        { doc: "Equality & Special Measures (Art. 25)", dem: "Calls for non-arbitrary classification and affirmative steps protecting vulnerable groups, including women, minorities, and children." },
+        { doc: "Environmental Guarantee (Art. 9A)", dem: "Obligates regulatory bodies to enforce environmental impact, pollution controls, and sustainable governance as a constitutional duty." }
+      ];
+
+      const INSTS = [
+        { title: "National Commission for Human Rights (NCHR)", desc: "Statutory human-rights body mandated to inquire into violations, review laws/policies, and promote awareness—effective only where backed by autonomy, funding, and follow-through." },
+        { title: "National Commission on the Status of Women (NCSW)", desc: "Focuses on women's rights, discriminatory laws, and policy reform; impact depends on institutional clout and implementation by ministries." },
+        { title: "Ombudsman & Oversight Bodies", desc: "Provide accessible administrative redress against maladministration, though non-binding recommendations or enforcement lag can limit remedies." }
+      ];
+
+      const TREATIES = [
+        { code: "ICCPR", name: "Civil & Political Rights", yr: "Ratified 2010 (with reservations)" },
+        { code: "ICESCR", name: "Economic, Social & Cultural Rights", yr: "Ratified 2008" },
+        { code: "CEDAW", name: "Elimination of Discrimination Against Women", yr: "Ratified 1996" },
+        { code: "CRC", name: "Rights of the Child", yr: "Ratified 1990" },
+        { code: "CRPD", name: "Rights of Persons with Disabilities", yr: "Ratified 2011" },
+        { code: "CAT", name: "Convention Against Torture", yr: "Ratified 2010" },
+        { code: "ICERD", name: "Racial Discrimination", yr: "Ratified 1966" }
+      ];
+
+      const GAP6 = [
+        { title: "1. Dualist / Incorporation Hurdles", desc: "Treaty ratification does not automatically translate into domestic statutory rights or uniform court remedies." },
+        { title: "2. Weak Administrative Compliance", desc: "Orders and recommendations often stall during bureaucratic execution without clear timelines or sanctions." },
+        { title: "3. Resource & Capacity Deficits", desc: "Commissions and legal-aid systems face staffing, budget, and investigative constraints." },
+        { title: "4. Access-to-Justice Barriers", desc: "Cost, geographic distance, complex procedure, and backlog deter marginalised litigants." },
+        { title: "5. Security vs. Liberty Tension", desc: "Counter-terrorism and security narratives frequently press against fair trial, liberty, and oversight." },
+        { title: "6. Data & Accountability Gaps", desc: "Fragmented reporting and uneven follow-up make it hard to track real-world outcomes." }
+      ];
+
+      const CHALLENGES = [
+        {
+          id: "disappearances",
+          label: "Enforced Disappearances",
+          title: "Enforced Disappearances & Unacknowledged Detention",
+          body: "Strikes at Articles 9, 10, 10A, and 14. While inquiry mechanisms and court petitions exist, families still face prolonged uncertainty, investigative limits, and a gap between administrative 'disposal' and accountability."
+        },
+        {
+          id: "courts-restructuring",
+          label: "Judicial Restructuring",
+          title: "Post-26th & 27th Amendment Judicial Architecture",
+          body: "Establishing the Federal Constitutional Court and shifting jurisdictional lines raises questions of institutional clarity, docket coherence, judicial independence, and continuity of rights jurisprudence."
+        },
+        {
+          id: "equality-minorities",
+          label: "Equality & Minorities",
+          title: "Religious Minorities, Women & Marginalised Groups",
+          body: "Despite constitutional guarantees of equality and religious freedom, minority citizens, women, and disadvantaged communities encounter social exclusion, security risks, and uneven protection."
+        },
+        {
+          id: "environment",
+          label: "Climate & Art. 9A",
+          title: "Climate Change, Smog & Environmental Rights (Art. 9A)",
+          body: "Extreme weather, urban air pollution, and resource stress directly threaten life, health, and livelihood—making Article 9A a vital benchmark for enforceable environmental governance."
+        },
+        {
+          id: "digital-speech",
+          label: "Speech & Digital Space",
+          title: "Freedom of Expression, Information & Digital Regulation",
+          body: "Balancing Articles 19 and 19A against national security, public order, and online speech rules tests proportionality, procedural safeguards, and transparency."
+        },
+        {
+          id: "access-justice",
+          label: "Access to Justice",
+          title: "Backlog, Cost & Practical Access to Remedies",
+          body: "Even strong constitutional text loses force when ordinary citizens face high litigation costs, slow disposals, and limited legal aid."
+        }
+      ];
+
+      const FINDINGS = [
+        {
+          q: "1. Substantive Text vs. Conditional Enforcement",
+          a: "Pakistan's Constitution contains a rich catalogue of fundamental rights and supremacy principles, yet practical protection is conditional on accessible remedies, judicial independence, institutional capacity, administrative accountability, and compliance."
+        },
+        {
+          q: "2. Remedies Are Necessary, Not Self-Executing",
+          a: "High Court writ jurisdiction under Article 199 and constitutional review mechanisms provide crucial avenues, but delays, alternative-remedy bars, and executive non-compliance frequently blunt relief."
+        },
+        {
+          q: "3. Landmark Precedents Need Current Contextual Reading",
+          a: "Cases such as Shehla Zia and rights-expanding jurisprudence broadened substantive meaning, but their present operational effect must be evaluated alongside the 26th and 27th Amendments."
+        },
+        {
+          q: "4. Commissions & Treaties Complement—Not Replace—Domestic Systems",
+          a: "Bodies like NCHR and ratified treaties strengthen normative standards and oversight, yet require domestic legal grounding, resources, and enforceable follow-up to bridge the implementation gap."
+        },
+        {
+          q: "5. Structural Reforms Require Rights-Centred Guardrails",
+          a: "Whether addressing enforced disappearances, digital governance, climate impacts under Article 9A, or the new Federal Constitutional Court, reform succeeds only when anchored in due process and institutional accountability."
+        }
+      ];
+
+      const ANSWERS = [
+        { q: "Extent of Constitutional Protection", a: "Broad and normatively strong on paper (Arts. 8–28, now including Art. 9A), but uneven in lived realisation across regions, classes, and vulnerable groups." },
+        { q: "Effectiveness of Judicial & Institutional Enforcement", a: "Courts offer vital doctrinal and writ remedies, while commissions add oversight—yet institutional bottlenecks, compliance gaps, and recent constitutional restructuring make outcomes mixed." }
+      ];
+
+      const REC_GROUPS = [
+        { id: "all", label: "All 21 Recommendations" },
+        { id: "judicial", label: "Courts & Remedies (1–7)" },
+        { id: "institutions", label: "Institutions & Treaties (8–14)" },
+        { id: "rights-reform", label: "Rights & Governance (15–21)" }
+      ];
+
+      const RECS = [
+        { grp: "judicial", n: 1, text: "Clarify jurisdictional boundaries and case-flow rules between the Federal Constitutional Court, Supreme Court, and High Courts to prevent procedural confusion." },
+        { grp: "judicial", n: 2, text: "Expedite urgent fundamental-rights petitions—especially involving personal liberty, detention, and fair trial." },
+        { grp: "judicial", n: 3, text: "Strengthen mechanisms for monitoring and enforcing compliance with court orders by public authorities." },
+        { grp: "judicial", n: 4, text: "Apply the 'adequate alternative remedy' bar pragmatically where delay or urgency would render alternative forums illusory." },
+        { grp: "judicial", n: 5, text: "Expand state-funded legal aid, plain-language filing support, and accessible benches for indigent and rural litigants." },
+        { grp: "judicial", n: 6, text: "Maintain transparent, merit-based judicial appointment and accountability practices that safeguard independence." },
+        { grp: "judicial", n: 7, text: "Ensure reasoned, consistent application of the three-part restriction test (legal authority, constitutional purpose, reasonableness)." },
+        { grp: "institutions", n: 8, text: "Provide the NCHR with secure financial autonomy, adequate staffing, and timely executive responses to its recommendations." },
+        { grp: "institutions", n: 9, text: "Strengthen statutory coordination and follow-up powers of human-rights and oversight commissions." },
+        { grp: "institutions", n: 10, text: "Audit existing legislation against Articles 8–28 and repeal or amend provisions inconsistent with fundamental rights." },
+        { grp: "institutions", n: 11, text: "Establish clear domestic implementation pathways and inter-ministerial focal points for ratified human-rights treaties." },
+        { grp: "institutions", n: 12, text: "Review and narrow treaty reservations where compatible with constitutional principles and national interest." },
+        { grp: "institutions", n: 13, text: "Standardise transparent, disaggregated public reporting on complaints, investigations, and enforcement outcomes." },
+        { grp: "institutions", n: 14, text: "Train civil servants, police, and prosecutorial officers in constitutional rights, due process, and human-rights standards." },
+        { grp: "rights-reform", n: 15, text: "Ensure independent, prompt investigations and effective remedies in enforced-disappearance cases beyond mere administrative closure." },
+        { grp: "rights-reform", n: 16, text: "Enforce Article 10 and Article 10A safeguards strictly across arrest, remand, detention, and trial stages." },
+        { grp: "rights-reform", n: 17, text: "Operationalise Article 9A through enforceable pollution, climate-adaptation, and environmental-impact standards." },
+        { grp: "rights-reform", n: 18, text: "Protect freedom of expression and access to information (Arts. 19, 19A) with clear, proportionate legal standards and judicial oversight." },
+        { grp: "rights-reform", n: 19, text: "Advance substantive equality (Art. 25) for women, religious minorities, persons with disabilities, and marginalised communities." },
+        { grp: "rights-reform", n: 20, text: "Accelerate universal, quality implementation of free and compulsory education under Article 25A." },
+        { grp: "rights-reform", n: 21, text: "Institutionalise periodic legislative and executive impact reviews measuring real-world rights outcomes rather than formal enactments alone." }
+      ];
+
+      // Build Chapters Menu & Right Rail
+      const slides = Array.from(document.querySelectorAll("section.slide"));
+      const menu = document.getElementById("menu");
+      const menuBtn = document.getElementById("menuBtn");
+      const menuClose = document.getElementById("menuClose");
+      const menuList = document.getElementById("menuList");
+      const rail = document.getElementById("rail");
+
+      slides.forEach((sec, idx) => {
+        const title = sec.getAttribute("data-title") || `Section ${idx}`;
+        const num = String(idx).padStart(2, "0");
+
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `#${sec.id || `s-idx-${idx}`}`;
+        if (!sec.id) sec.id = `s-idx-${idx}`;
+        a.href = `#${sec.id}`;
+        a.innerHTML = `<span>${title}</span><span class="idx">${num}</span>`;
+        a.addEventListener("click", () => closeMenu());
+        li.appendChild(a);
+        menuList.appendChild(li);
+
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "rail-dot";
+        dot.setAttribute("aria-label", `Jump to ${title}`);
+        dot.innerHTML = `<span>${num} · ${title}</span>`;
+        dot.addEventListener("click", () => {
+          stopAutoTour();
+          sec.scrollIntoView({ behavior: "smooth" });
+        });
+        rail.appendChild(dot);
+      });
+
+      function openMenu() {
+        menu.hidden = false;
+        menuBtn.setAttribute("aria-expanded", "true");
+      }
+
+      function closeMenu() {
+        menu.hidden = true;
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+
+      menuBtn.addEventListener("click", () => {
+        if (menu.hidden) openMenu();
+        else closeMenu();
+      });
+      menuClose.addEventListener("click", closeMenu);
+      menu.addEventListener("click", (e) => {
+        if (e.target === menu) closeMenu();
+      });
+
+      // Animated Counters
+      let statsAnimated = false;
+      function animateHeroStats() {
+        if (statsAnimated) return;
+        statsAnimated = true;
+        document.querySelectorAll("#heroStats b[data-count]").forEach((el) => {
+          const target = parseInt(el.getAttribute("data-count"), 10) || 0;
+          const dur = 900;
+          const t0 = performance.now();
+          function step(now) {
+            const p = Math.min(1, (now - t0) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = String(Math.round(target * eased));
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      // Ch. 1 Flip Cards & Terms
+      const rqFlipsEl = document.getElementById("rqFlips");
+      RQ_FLIPS.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "flip-card";
+        btn.setAttribute("aria-pressed", "false");
+        btn.innerHTML = `
+          <div>
+            <span class="flip-tag">${item.tag}</span>
+            <div class="flip-body">${item.front}</div>
+          </div>
+          <span class="flip-hint">Tap to reveal thesis angle</span>
+        `;
+        btn.addEventListener("click", () => {
+          const isFlipped = btn.classList.toggle("flipped");
+          btn.setAttribute("aria-pressed", String(isFlipped));
+          btn.querySelector(".flip-body").textContent = isFlipped ? item.back : item.front;
+          btn.querySelector(".flip-hint").textContent = isFlipped ? "Tap to show question" : "Tap to reveal thesis angle";
+        });
+        rqFlipsEl.appendChild(btn);
+      });
+
+      const termsEl = document.getElementById("terms");
+      const termInfoEl = document.getElementById("termInfo");
+      function renderTerm(idx) {
+        const t = TERMS[idx] || TERMS[0];
+        termsEl.querySelectorAll(".term-pill").forEach((b, i) => b.classList.toggle("active", i === idx));
+        termInfoEl.innerHTML = `<h4>${t.term}</h4><p>${t.def}</p>`;
+      }
+      TERMS.forEach((t, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "term-pill";
+        b.textContent = t.term;
+        b.addEventListener("click", () => renderTerm(idx));
+        termsEl.appendChild(b);
+      });
+      renderTerm(0);
+
+      // Ch. 2 Clusters & Articles
+      const clustersEl = document.getElementById("clusters");
+      const artChipsEl = document.getElementById("artChips");
+      const artInfoEl = document.getElementById("artInfo");
+      let activeCluster = "all";
+      let activeArt = ARTICLES[0];
+
+      function renderArtInfo(item) {
+        activeArt = item;
+        artInfoEl.innerHTML = `<h4>${item.art} — ${item.title}</h4><p>${item.summary}</p>`;
+        artChipsEl.querySelectorAll(".chip").forEach((c) => {
+          c.classList.toggle("active", c.dataset.art === item.art);
+        });
+      }
+
+      function renderArtChips() {
+        artChipsEl.innerHTML = "";
+        const filtered = activeCluster === "all"
+          ? ARTICLES
+          : ARTICLES.filter((a) => a.cluster === activeCluster);
+        filtered.forEach((item) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip" + (item.art === activeArt.art ? " active" : "");
+          chip.dataset.art = item.art;
+          chip.textContent = `${item.art} · ${item.title.split(" ").slice(0, 3).join(" ")}…`;
+          chip.addEventListener("click", () => renderArtInfo(item));
+          artChipsEl.appendChild(chip);
+        });
+        if (!filtered.some((a) => a.art === activeArt.art) && filtered.length) {
+          renderArtInfo(filtered[0]);
+        }
+      }
+
+      CLUSTERS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (c.id === activeCluster ? " active" : "");
+        btn.textContent = c.label;
+        btn.addEventListener("click", () => {
+          activeCluster = c.id;
+          clustersEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderArtChips();
+        });
+        clustersEl.appendChild(btn);
+      });
+      renderArtChips();
+      renderArtInfo(ARTICLES[0]);
+
+      // Ch. 3 Court Tiers, 175E Switch, Writs
+      const courtTabsEl = document.getElementById("courtTabs");
+      const courtInfoEl = document.getElementById("courtInfo");
+      function selectCourt(idx) {
+        const tier = COURT_TIERS[idx] || COURT_TIERS[0];
+        courtTabsEl.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+        courtInfoEl.innerHTML = `<h4>${tier.title}</h4><p>${tier.body}</p>`;
+      }
+      COURT_TIERS.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn";
+        btn.textContent = t.label;
+        btn.addEventListener("click", () => selectCourt(idx));
+        courtTabsEl.appendChild(btn);
+      });
+      selectCourt(0);
+
+      const sw175 = document.getElementById("sw175");
+      const swInfo = document.getElementById("swInfo");
+      function update175(key) {
+        sw175.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === key));
+        const item = SW_175[key] || SW_175["3"];
+        swInfo.innerHTML = `<h4>${item.title}</h4><p>${item.body}</p>`;
+      }
+      sw175.querySelectorAll("button").forEach((b) => {
+        b.addEventListener("click", () => update175(b.dataset.k));
+      });
+      update175("3");
+
+      const writsEl = document.getElementById("writs");
+      WRITS.forEach((w) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<h3>${w.name}</h3><p>${w.desc}</p>`;
+        writsEl.appendChild(card);
+      });
+
+      // Ch. 4 Timeline / Helix Cases & Doctrine Table
+      const timelineEl = document.getElementById("timeline");
+      const caseCardEl = document.getElementById("caseCard");
+      let activeCaseIdx = 0;
+      let helixTargetRotY = 0;
+
+      function selectCase(idx) {
+        activeCaseIdx = idx;
+        const c = CASES[idx] || CASES[0];
+        timelineEl.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+        caseCardEl.innerHTML = `
+          <div class="case-head">
+            <h4>${c.name}</h4>
+            <span class="case-yr">${c.yr} · ${c.doctrine}</span>
+          </div>
+          <p><b>Holding &amp; doctrinal shift:</b> ${c.holding}</p>
+          <p style="margin-bottom:0"><b>Significance for rights protection:</b> ${c.significance}</p>
+        `;
+        helixTargetRotY = -idx * (Math.PI * 0.42);
+      }
+
+      CASES.forEach((c, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn";
+        btn.textContent = `${c.yr} · ${c.name.split(" ")[0]}`;
+        btn.addEventListener("click", () => selectCase(idx));
+        timelineEl.appendChild(btn);
+      });
+      selectCase(0);
+
+      const dtableEl = document.getElementById("dtable");
+      DOCTRINE_ROWS.forEach((r) => {
+        const div = document.createElement("div");
+        div.className = "drow";
+        div.innerHTML = `<b>${r.doc}</b><span>${r.dem}</span>`;
+        dtableEl.appendChild(div);
+      });
+
+      // Ch. 5 Institutions, Treaties, Gap6
+      const instsEl = document.getElementById("insts");
+      INSTS.forEach((ins) => {
+        const d = document.createElement("div");
+        d.className = "card";
+        d.innerHTML = `<h3>${ins.title}</h3><p>${ins.desc}</p>`;
+        instsEl.appendChild(d);
+      });
+
+      const treatiesEl = document.getElementById("treaties");
+      TREATIES.forEach((tr) => {
+        const d = document.createElement("div");
+        d.className = "treaty-card";
+        d.innerHTML = `<div class="code">${tr.code}</div><div class="name">${tr.name}</div><div class="yr">${tr.yr}</div>`;
+        treatiesEl.appendChild(d);
+      });
+
+      const gap6El = document.getElementById("gap6");
+      GAP6.forEach((g) => {
+        const d = document.createElement("div");
+        d.className = "gap-item";
+        d.innerHTML = `<b>${g.title}</b><span>${g.desc}</span>`;
+        gap6El.appendChild(d);
+      });
+
+      // Ch. 6 Challenges
+      const hexTabsEl = document.getElementById("hexTabs");
+      const hexInfoEl = document.getElementById("hexInfo");
+      function selectChallenge(idx) {
+        const ch = CHALLENGES[idx] || CHALLENGES[0];
+        hexTabsEl.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+        hexInfoEl.innerHTML = `<h4>${ch.title}</h4><p>${ch.body}</p>`;
+      }
+      CHALLENGES.forEach((ch, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn";
+        btn.textContent = ch.label;
+        btn.addEventListener("click", () => selectChallenge(idx));
+        hexTabsEl.appendChild(btn);
+      });
+      selectChallenge(0);
+
+      // Ch. 7 Findings Accordion & Answers
+      const findingsEl = document.getElementById("findings");
+      FINDINGS.forEach((f, idx) => {
+        const item = document.createElement("div");
+        item.className = "acc-item" + (idx === 0 ? " open" : "");
+        item.innerHTML = `
+          <button type="button" class="acc-btn" aria-expanded="${idx === 0}">
+            <span>${f.q}</span>
+            <span>${idx === 0 ? "−" : "+"}</span>
+          </button>
+          <div class="acc-panel">${f.a}</div>
+        `;
+        const btn = item.querySelector(".acc-btn");
+        btn.addEventListener("click", () => {
+          const open = item.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(open));
+          btn.lastElementChild.textContent = open ? "−" : "+";
+        });
+        findingsEl.appendChild(item);
+      });
+
+      const answersEl = document.getElementById("answers");
+      ANSWERS.forEach((ans) => {
+        const c = document.createElement("div");
+        c.className = "card";
+        c.innerHTML = `<h3>${ans.q}</h3><p>${ans.a}</p>`;
+        answersEl.appendChild(c);
+      });
+
+      // Ch. 7 Recommendations
+      const recTabsEl = document.getElementById("recTabs");
+      const recListEl = document.getElementById("recList");
+      let activeRecGrp = "all";
+
+      function renderRecs() {
+        recListEl.innerHTML = "";
+        const items = activeRecGrp === "all"
+          ? RECS
+          : RECS.filter((r) => r.grp === activeRecGrp);
+        items.forEach((r) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<b class="num">${String(r.n).padStart(2, "0")}</b><span>${r.text}</span>`;
+          recListEl.appendChild(li);
+        });
+      }
+
+      REC_GROUPS.forEach((g) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (g.id === activeRecGrp ? " active" : "");
+        btn.textContent = g.label;
+        btn.addEventListener("click", () => {
+          activeRecGrp = g.id;
+          recTabsEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderRecs();
+        });
+        recTabsEl.appendChild(btn);
+      });
+      renderRecs();
+
+      // Scroll Progress, Active Slide & Auto-Tour
+      const progressBar = document.querySelector("#progress i");
+      const railDots = Array.from(rail.querySelectorAll(".rail-dot"));
+      let currentSlideIdx = 0;
+      let activeSceneName = "hero";
+
+      const revealObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              if (entry.target.closest(".hero")) animateHeroStats();
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+      document.querySelectorAll(".reveal").forEach((el) => revealObs.observe(el));
+
+      const slideObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const idx = slides.indexOf(entry.target);
+              if (idx !== -1) {
+                currentSlideIdx = idx;
+                activeSceneName = entry.target.getAttribute("data-scene") || "hero";
+                railDots.forEach((d, i) => d.classList.toggle("active", i === idx));
+              }
+            }
+          });
+        },
+        { threshold: 0.45 }
+      );
+      slides.forEach((s) => slideObs.observe(s));
+
+      function updateScrollProgress() {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+        progressBar.style.width = `${pct.toFixed(2)}%`;
+      }
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      updateScrollProgress();
+
+      // Auto-tour
+      const tourBtn = document.getElementById("tourBtn");
+      const tourBtn2 = document.getElementById("tourBtn2");
+      const tourLabel = document.getElementById("tourLabel");
+      let autoTourTimer = null;
+      let isTouring = false;
+
+      function startAutoTour() {
+        if (isTouring) return;
+        isTouring = true;
+        tourBtn.setAttribute("aria-pressed", "true");
+        tourLabel.textContent = "Playing…";
+        let next = (currentSlideIdx + 1) % slides.length;
+        slides[next].scrollIntoView({ behavior: "smooth" });
+        autoTourTimer = setInterval(() => {
+          next = (currentSlideIdx + 1) % slides.length;
+          slides[next].scrollIntoView({ behavior: "smooth" });
+          if (next === slides.length - 1) {
+            stopAutoTour();
+          }
+        }, 4200);
+      }
+
+      function stopAutoTour() {
+        if (!isTouring && !autoTourTimer) return;
+        isTouring = false;
+        clearInterval(autoTourTimer);
+        autoTourTimer = null;
+        tourBtn.setAttribute("aria-pressed", "false");
+        tourLabel.textContent = "Auto-tour";
+      }
+
+      tourBtn.addEventListener("click", () => {
+        if (isTouring) stopAutoTour();
+        else startAutoTour();
+      });
+      if (tourBtn2) {
+        tourBtn2.addEventListener("click", () => {
+          stopAutoTour();
+          startAutoTour();
+        });
+      }
+      window.addEventListener("wheel", () => {
+        if (isTouring) stopAutoTour();
+      }, { passive: true });
+      window.addEventListener("touchstart", () => {
+        if (isTouring) stopAutoTour();
+      }, { passive: true });
+
+      // Keyboard Arrow Navigation
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !menu.hidden) {
+          closeMenu();
+          return;
+        }
+        if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+          const targetIdx = Math.min(slides.length - 1, currentSlideIdx + 1);
+          if (targetIdx !== currentSlideIdx) {
+            e.preventDefault();
+            stopAutoTour();
+            slides[targetIdx].scrollIntoView({ behavior: "smooth" });
+          }
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          const targetIdx = Math.max(0, currentSlideIdx - 1);
+          if (targetIdx !== currentSlideIdx) {
+            e.preventDefault();
+            stopAutoTour();
+            slides[targetIdx].scrollIntoView({ behavior: "smooth" });
+          }
+        }
+      });
+
+      // Three.js Interactive 3D Scene (#gl)
+      window.addEventListener("load", function () {
+        const canvas = document.getElementById("gl");
+        if (!canvas || typeof THREE === "undefined") return;
+
+        let renderer, scene, camera;
+        let rootGroup, coreMesh, ringMesh, pillarsGroup, helixGroup, particles;
+        let pointerX = 0, pointerY = 0;
+        let isDragging = false, prevX = 0, prevY = 0, dragRotY = 0, dragRotX = 0;
+
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 120);
+          camera.position.set(2.4, 0.4, 9.5);
+
+          const amb = new THREE.AmbientLight(0x9ec5ff, 0.65);
+          scene.add(amb);
+
+          const keyLight = new THREE.DirectionalLight(0x19c37d, 1.35);
+          keyLight.position.set(6, 8, 7);
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+          rimLight.position.set(-7, -4, 5);
+          scene.add(rimLight);
+
+          rootGroup = new THREE.Group();
+          rootGroup.position.set(2.8, 0, 0);
+          scene.add(rootGroup);
+
+          // Central icosahedral constitutional core
+          const coreGeo = new THREE.IcosahedronGeometry(1.55, 1);
+          const coreMat = new THREE.MeshStandardMaterial({
+            color: 0x19c37d,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.55
+          });
+          coreMesh = new THREE.Mesh(coreGeo, coreMat);
+          rootGroup.add(coreMesh);
+
+          // Orbital constitutional ring
+          const ringGeo = new THREE.TorusGeometry(2.45, 0.035, 16, 90);
+          const ringMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0c4a6e,
+            roughness: 0.3
+          });
+          ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = Math.PI * 0.35;
+          rootGroup.add(ringMesh);
+
+          // Rights Pillars (Articles 8-28 representation)
+          pillarsGroup = new THREE.Group();
+          const pillarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.6, 12);
+          for (let i = 0; i < 24; i++) {
+            const angle = (i / 24) * Math.PI * 2;
+            const radius = 3.15;
+            const mat = new THREE.MeshStandardMaterial({
+              color: i === 0 ? 0xeab308 : 0x19c37d,
+              roughness: 0.35,
+              metalness: 0.2
+            });
+            const p = new THREE.Mesh(pillarGeo, mat);
+            p.position.set(Math.cos(angle) * radius, Math.sin(angle) * 0.45, Math.sin(angle) * radius);
+            pillarsGroup.add(p);
+          }
+          rootGroup.add(pillarsGroup);
+
+          // Case-Law Helix
+          helixGroup = new THREE.Group();
+          const nodeGeo = new THREE.OctahedronGeometry(0.16, 0);
+          for (let j = 0; j < 9; j++) {
+            const t = (j - 4) * 0.45;
+            const ang = j * 0.72;
+            const nMat = new THREE.MeshStandardMaterial({
+              color: j % 2 === 0 ? 0xeab308 : 0x38bdf8,
+              roughness: 0.25
+            });
+            const node = new THREE.Mesh(nodeGeo, nMat);
+            node.position.set(Math.cos(ang) * 1.4, t, Math.sin(ang) * 1.4);
+            helixGroup.add(node);
+          }
+          helixGroup.visible = false;
+          rootGroup.add(helixGroup);
+
+          // Ambient Starfield / Data Particles
+          const count = 420;
+          const positions = new Float32Array(count * 3);
+          for (let k = 0; k < count * 3; k++) {
+            positions[k] = (Math.random() - 0.5) * 26;
+          }
+          const pGeo = new THREE.BufferGeometry();
+          pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+          const pMat = new THREE.PointsMaterial({
+            color: 0x7dd3fc,
+            size: 0.06,
+            transparent: true,
+            opacity: 0.55
+          });
+          particles = new THREE.Points(pGeo, pMat);
+          scene.add(particles);
+        } catch (err) {
+          return;
+        }
+
+        function onResize() {
+          if (!renderer || !camera) return;
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        window.addEventListener("resize", onResize);
+
+        canvas.addEventListener("mousedown", (e) => {
+          isDragging = true;
+          prevX = e.clientX;
+          prevY = e.clientY;
+        });
+        window.addEventListener("mouseup", () => {
+          isDragging = false;
+        });
+        window.addEventListener("mousemove", (e) => {
+          pointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+          pointerY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+          if (isDragging) {
+            dragRotY += (e.clientX - prevX) * 0.008;
+            dragRotX += (e.clientY - prevY) * 0.008;
+            prevX = e.clientX;
+            prevY = e.clientY;
+          }
+        });
+
+        function animate() {
+          requestAnimationFrame(animate);
+          const time = performance.now() * 0.001;
+
+          // Adapt 3D geometry subtly to active section
+          const isHelix = activeSceneName === "helix";
+          const isPillars = activeSceneName === "pillars";
+          const isGap = activeSceneName === "gap";
+
+          helixGroup.visible = isHelix;
+          pillarsGroup.visible = !isHelix;
+
+          const targetX = window.innerWidth < 768 ? 0 : 2.9;
+          rootGroup.position.x += (targetX - rootGroup.position.x) * 0.05;
+
+          coreMesh.rotation.y += 0.004;
+          coreMesh.rotation.x += 0.002;
+          ringMesh.rotation.z += 0.005;
+
+          if (isHelix) {
+            helixGroup.rotation.y += (helixTargetRotY - helixGroup.rotation.y) * 0.08;
+          } else {
+            pillarsGroup.rotation.y += isPillars ? 0.006 : 0.0025;
+          }
+
+          const targetRingScale = isGap ? 0.78 : 1.0;
+          ringMesh.scale.lerp(new THREE.Vector3(targetRingScale, targetRingScale, targetRingScale), 0.06);
+
+          rootGroup.rotation.y += ((pointerX * 0.35 + dragRotY) - rootGroup.rotation.y) * 0.06;
+          rootGroup.rotation.x += ((-pointerY * 0.22 + dragRotX) - rootGroup.rotation.x) * 0.06;
+
+          particles.rotation.y = time * 0.025;
+          renderer.render(scene, camera);
+        }
+
+        animate();
+      });
+    })();
+  </script>
+</body>
+</html>
